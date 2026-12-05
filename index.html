@@ -19,6 +19,9 @@
   <header class="top">
     <h1>Shipyard Calc</h1>
     <div class="topBtns">
+      <button id="histBtn" class="pill histBtn" type="button" aria-haspopup="dialog" aria-controls="histOv" aria-label="History" data-i18n-aria="histOpen">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12.5a8.5 8.5 0 1 0 2.5-6.1"/><path d="M3.6 3.6v4.2h4.2"/><path d="M12.5 7.6v4.9l3.2 2"/></svg>
+      </button>
       <button id="shareBtn" class="pill share" type="button" aria-haspopup="dialog" aria-controls="shareOv" data-i18n="share">Share</button>
       <button id="themeBtn" class="pill" type="button" aria-label="Switch light or dark">☀</button>
     </div>
@@ -28,6 +31,15 @@
     <button id="instBtn" class="instBtn hidden" type="button"><span class="instIco" aria-hidden="true">⤓</span> <span data-i18n="instBtn">Install app</span></button>
     <p id="instMsg" class="instMsg hidden"></p>
     <button id="instX" class="instX" type="button" aria-label="Hide install tip" data-i18n-aria="instHide">✕</button>
+  </div>
+
+  <div id="histOv" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="histTitle">
+    <div class="ovCard histCard">
+      <button id="histClose" class="ovX" type="button" aria-label="Close" data-i18n-aria="close">✕</button>
+      <h2 id="histTitle" data-i18n="histTitle">Recent calculations</h2>
+      <ol id="histList" class="histList"></ol>
+      <div class="histFoot"><button class="btn hidden" id="histClear" type="button" data-i18n="histClear">Clear all</button></div>
+    </div>
   </div>
 
   <div id="shareOv" class="ov hidden" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
@@ -88,21 +100,21 @@
         <button class="k num" data-k="7">7</button>
         <button class="k num" data-k="8">8</button>
         <button class="k num" data-k="9">9</button>
-        <button class="k op" data-k="÷">÷</button>
+        <button class="k util" id="fClear" aria-label="Clear all" data-i18n-aria="kClear">C</button>
         <button class="k num" data-k="4">4</button>
         <button class="k num" data-k="5">5</button>
         <button class="k num" data-k="6">6</button>
-        <button class="k op" data-k="×">×</button>
+        <button class="k op" data-k="÷">÷</button>
         <button class="k num" data-k="1">1</button>
         <button class="k num" data-k="2">2</button>
         <button class="k num" data-k="3">3</button>
-        <button class="k op" data-k="−">−</button>
+        <button class="k op" data-k="×">×</button>
         <button class="k num" data-k="0">0</button>
         <button class="k num dot" data-k="." aria-label="Decimal point" data-i18n-aria="kDot">.</button>
         <button class="k op" data-k="ft" data-i18n="kFt" data-i18n-aria="kFtAria">ft '</button>
-        <button class="k op" data-k="+">+</button>
-        <button class="k util" id="fClear" aria-label="Clear all" data-i18n-aria="kClear">C</button>
+        <button class="k op" data-k="−">−</button>
         <button class="k util" id="fBack" aria-label="Backspace" data-i18n-aria="kBack">⌫</button>
+        <button class="k op" data-k="+">+</button>
         <button class="k eq" id="fEq">=</button>
       </div>
       </div>
@@ -203,21 +215,9 @@
       </div>
       <p class="how" data-i18n="pHow">Weight = length × width × thickness × density (mild steel 490 lb/ft³, 7850 kg/m³). Pounds use the lb/ft³ figure and kilograms use the kg/m³ figure.</p>
     </section>
-
-    <!-- ============ RECENT ============ -->
-    <section id="recentBox" class="panel hidden">
-      <div class="recentHead">
-        <h2 id="recentTitle" data-i18n="recent">Recent</h2>
-        <button class="btn small" id="recentClear" type="button" data-i18n="clearList">Clear list</button>
-      </div>
-      <ol id="recentList" class="recent"></ol>
-    </section>
   </main>
 
   <footer class="foot">
-    <h3 data-i18n="homeH">Put it on your home screen</h3>
-    <p data-i18n-html="homeIos"><b>iPhone (Safari):</b> tap the Share button (square with an up arrow), then <b>Add to Home Screen</b>.</p>
-    <p data-i18n-html="homeAnd"><b>Android (Chrome):</b> tap the <b>⋮</b> menu, then <b>Install app</b> or <b>Add to Home screen</b>.</p>
     <p class="dim" data-i18n="homeOff">Works offline once it's opened. Your math and history stay on this phone.</p>
   </footer>
 

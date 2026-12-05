@@ -10,19 +10,23 @@ var COUNTER_URL = "https://shipyardcalc.goatcounter.com/count";
   var DW = { exact: T("exact"), fromExact: T("fromExact") }; // words for the rounding note
   var uName = function (u) { return u === "ft" ? T("phFt") : u === "in" ? T("phIn") : u; };
 
-  // ---------- storage ----------
-  var KEYS = { conv: "shipyard-calc-recent", frac: "shipyard-frac-recent", plate: "shipyard-plate-recent" };
-  function loadList(key) {
+  // ---------- history storage (one shared list for every calculator) ----------
+  var HKEY = "shipyard-history", HMAX = 20;
+  var TABS = ["frac", "conv", "plate"];
+  function loadHistory() {
     try {
-      var raw = localStorage.getItem(key);
-      if (raw) { var v = JSON.parse(raw); if (Array.isArray(v)) return v.slice(0, 10); }
+      var raw = localStorage.getItem(HKEY);
+      if (raw) {
+        var v = JSON.parse(raw);
+        if (Array.isArray(v)) return v.filter(function (h) { return h && TABS.indexOf(h.tab) >= 0 && typeof h.from === "string" && typeof h.to === "string"; }).slice(0, HMAX);
+      }
     } catch (e) { /* storage blocked: session only */ }
     return [];
   }
-  function saveList(key, list) {
-    try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) { /* session only */ }
+  function saveHistory(list) {
+    try { localStorage.setItem(HKEY, JSON.stringify(list)); } catch (e) { /* session only */ }
   }
-  var recent = { conv: loadList(KEYS.conv), frac: loadList(KEYS.frac), plate: loadList(KEYS.plate) };
+  var hist = loadHistory();
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -75,23 +79,22 @@ var COUNTER_URL = "https://shipyardcalc.goatcounter.com/count";
 
   // ---------- tabs ----------
   var tool = "frac";
+  function showTab(name) {
+    if (TABS.indexOf(name) < 0) return;
+    tool = name;
+    Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (x) { x.classList.toggle("active", x.getAttribute("data-tab") === tool); });
+    TABS.forEach(function (t) { $("tab-" + t).classList.toggle("hidden", t !== tool); });
+    layoutMode();
+  }
   Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (b) {
-    b.addEventListener("click", function () {
-      tool = b.getAttribute("data-tab");
-      Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (x) { x.classList.toggle("active", x === b); });
-      ["frac", "conv", "plate"].forEach(function (t) { $("tab-" + t).classList.toggle("hidden", t !== tool); });
-      layoutMode();
-      renderRecent();
-    });
+    b.addEventListener("click", function () { showTab(b.getAttribute("data-tab")); });
   });
 
   // ---------- steady layout ----------
-  var recentHome = $("recentBox").parentNode;
   function layoutMode() {
     var fixed = tool === "frac";
     document.body.classList.toggle("fixed", fixed);
-    var box = $("recentBox");
-    if (fixed) $("fScroll").appendChild(box); else recentHome.appendChild(box);
+    document.documentElement.classList.toggle("fixedPage", fixed);
     if (fixed) { window.scrollTo(0, 0); sizeKeys(); }
   }
   function sizeKeys() {
@@ -129,32 +132,105 @@ var COUNTER_URL = "https://shipyardcalc.goatcounter.com/count";
     });
   }
 
-  // ---------- recent list ----------
-  function pushRecent(which, from, to, dedupe) {
-    var prev = recent[which];
+  // ---------- history (shared by all tabs; newest first) ----------
+  var restoredKey = ""; // the calculation just reopened from History: don't save it again as new
+  function pushRecent(which, from, to, dedupe, snap) {
+    var key = which + "|" + from + "|" + to;
     if (dedupe) {
-      if (prev.length && prev[0].from === from && prev[0].to === to) return;
-      prev = prev.filter(function (r) { return r.from !== from; });
+      if (key === restoredKey) return;
+      if (hist.length && hist[0].tab === which && hist[0].from === from && hist[0].to === to) return;
+      hist = hist.filter(function (h) { return !(h.tab === which && h.from === from); });
     }
-    recent[which] = [{ from: from, to: to }].concat(prev).slice(0, 10);
-    saveList(KEYS[which], recent[which]);
-    if (which === tool) renderRecent();
+    restoredKey = "";
+    hist = [{ tab: which, from: from, to: to, t: Date.now(), s: snap || null }].concat(hist).slice(0, HMAX);
+    saveHistory(hist);
+    if (!$("histOv").classList.contains("hidden")) renderHistory();
   }
-  function renderRecent() {
-    var list = recent[tool];
-    $("recentBox").classList.toggle("hidden", list.length === 0);
-    $("recentTitle").textContent = tool === "conv" ? T("recentConv") : tool === "frac" ? T("recentFrac") : T("recentPlate");
-    fill($("recentList"), list.map(function (r) {
+  var TAB_NAME = { frac: "tabFrac", conv: "tabConv", plate: "tabPlate" };
+  function renderHistory() {
+    $("histClear").classList.toggle("hidden", hist.length === 0);
+    if (!hist.length) { fill($("histList"), [el("li", "hEmpty", T("histEmpty"))]); return; }
+    fill($("histList"), hist.map(function (h, i) {
       var li = el("li");
-      li.appendChild(el("div", "r-to", r.to));
-      li.appendChild(el("div", "r-from", tool === "conv" ? T("from") + r.from : tool === "frac" ? r.from + " =" : r.from));
+      var b = el("button", "hItem");
+      b.type = "button";
+      b.setAttribute("data-i", String(i));
+      b.setAttribute("data-tab", h.tab);
+      b.appendChild(el("span", "hTab", T(TAB_NAME[h.tab])));
+      b.appendChild(el("span", "hTo", h.to));
+      b.appendChild(el("span", "hFrom", h.tab === "frac" ? h.from + " =" : h.from));
+      li.appendChild(b);
       return li;
     }));
   }
-  $("recentClear").addEventListener("click", function () {
-    recent[tool] = [];
-    saveList(KEYS[tool], []);
-    renderRecent();
+  // what to put back when an entry is tapped: every box and choice on the tab
+  function snapTab(tab) {
+    var sec = $("tab-" + tab), vals = {}, segs = {};
+    Array.prototype.forEach.call(sec.querySelectorAll("input[id], select[id]"), function (n) { vals[n.id] = n.value; });
+    Array.prototype.forEach.call(sec.querySelectorAll(".seg[id]"), function (g) { var v = segValue(g); if (v) segs[g.id] = v; });
+    return { vals: vals, segs: segs };
+  }
+  function restoreTab(tab, snap) {
+    var sec = $("tab-" + tab);
+    // choices first (their own handlers may clear boxes), then the boxes, then redraw once
+    Object.keys(snap.segs || {}).forEach(function (id) {
+      var g = $(id);
+      if (!g || !sec.contains(g)) return;
+      var b = g.querySelector('button[data-v="' + snap.segs[id] + '"]');
+      if (b) b.click();
+    });
+    Object.keys(snap.vals || {}).forEach(function (id) {
+      var n = $(id);
+      if (n && sec.contains(n)) n.value = snap.vals[id];
+    });
+    var last = sec.querySelector("input[id], select[id]");
+    if (last) last.dispatchEvent(new Event(last.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+  }
+  function openEntry(h) {
+    showTab(h.tab);
+    restoredKey = h.tab + "|" + h.from + "|" + h.to;
+    var s = h.s;
+    try {
+      if (h.tab === "frac") {
+        if (s && s.q && isFinite(s.q.n) && isFinite(s.q.d) && s.q.d !== 0) {
+          toks = [{ t: "val", q: { n: s.q.n, d: s.q.d } }];
+          fresh = true; lastExpr = h.from;
+          renderFrac();
+        }
+      } else if (s && s.vals) {
+        restoreTab(h.tab, s);
+      }
+    } catch (e) { /* tab is still open; nothing to restore */ }
+  }
+  var histOv = $("histOv"), histFocus = null;
+  function openHistory() {
+    histFocus = document.activeElement;
+    renderHistory();
+    histOv.classList.remove("hidden");
+    $("histList").scrollTop = 0;
+    $("histClose").focus({ preventScroll: true });
+  }
+  function closeHistory() {
+    histOv.classList.add("hidden");
+    if (histFocus && histFocus.focus) histFocus.focus({ preventScroll: true });
+  }
+  $("histBtn").addEventListener("click", openHistory);
+  $("histClose").addEventListener("click", closeHistory);
+  histOv.addEventListener("click", function (e) { if (e.target === histOv) closeHistory(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !histOv.classList.contains("hidden")) closeHistory(); });
+  $("histList").addEventListener("click", function (e) {
+    var b = e.target.closest("button.hItem");
+    if (!b) return;
+    var h = hist[Number(b.getAttribute("data-i"))];
+    histOv.classList.add("hidden");
+    histFocus = null;
+    if (h) openEntry(h);
+  });
+  $("histClear").addEventListener("click", function () {
+    hist = []; restoredKey = "";
+    saveHistory(hist);
+    renderHistory();
+    $("histClose").focus({ preventScroll: true });
   });
 
   // =====================================================
@@ -211,7 +287,7 @@ var COUNTER_URL = "https://shipyardcalc.goatcounter.com/count";
     if (r === null || r === "div0" || fresh) return;
     var expr = SC.showExpr(toks);
     var f = SC.fmtQ(r);
-    pushRecent("frac", expr, f.ftIn ? f.text + " = " + f.ftIn : f.text, false);
+    pushRecent("frac", expr, f.ftIn ? f.text + " = " + f.ftIn : f.text, false, { q: { n: r.n, d: r.d } });
     lastExpr = expr;
     toks = [{ t: "val", q: r }];
     fresh = true;
@@ -271,7 +347,7 @@ var COUNTER_URL = "https://shipyardcalc.goatcounter.com/count";
       : [c.feet.trim() ? c.feet.trim() + "'" : "", c.inches.trim() ? c.inches.trim() + '"' : "", c.frac !== "0" ? "+" + SC.fracStr(Number(c.frac)) + '"' : ""].filter(Boolean).join(" ");
     var to = dir === "toImp" ? (c.imp ? c.imp.ftIn + "  ·  " + c.imp.dec : "") : (c.metOk ? SC.fmtMm(c.outMm) + " mm" : "");
     if (convTimer) clearTimeout(convTimer);
-    if (to) convTimer = setTimeout(function () { pushRecent("conv", from, to, true); }, 1500);
+    if (to) convTimer = setTimeout(function () { pushRecent("conv", from, to, true, snapTab("conv")); }, 1500);
   }
   bindSeg($("cDir"), function (v) { dir = v; renderConv(); });
   bindSeg($("cUnit"), function (v) { unit = v; renderConv(); });
@@ -351,7 +427,7 @@ var COUNTER_URL = "https://shipyardcalc.goatcounter.com/count";
       (thkUnit === "mm" ? " mm" : '"') + " " + T({ mild: "nmMild", stainless: "nmStain", alum: "nmAlum" }[mat]);
     var to = SC.fmtWt(r.totLb) + " lb  ·  " + SC.fmtWt(r.totKg) + " kg";
     if (plateTimer) clearTimeout(plateTimer);
-    plateTimer = setTimeout(function () { pushRecent("plate", from, to, true); }, 1500);
+    plateTimer = setTimeout(function () { pushRecent("plate", from, to, true, snapTab("plate")); }, 1500);
   }
   function clearLen() { ["pLFt", "pLIn", "pWFt", "pWIn", "pL", "pW"].forEach(function (id) { $(id).value = ""; }); }
   bindSeg($("pLenUnit"), function (v) { lenUnit = v; clearLen(); renderPlate(); });
@@ -370,7 +446,6 @@ var COUNTER_URL = "https://shipyardcalc.goatcounter.com/count";
   renderPlate();
 
   layoutMode();
-  renderRecent();
   reserveOut();
 
   // ---------- share / QR ----------

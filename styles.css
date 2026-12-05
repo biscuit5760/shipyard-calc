@@ -54,12 +54,6 @@ input.big:focus, select.big:focus { border-color: var(--accent); }
 .btn.primary { background: var(--accent); color: var(--accentText); border-color: var(--accent); }
 .btn.small { min-height: 44px; font-size: 16px; padding: 6px 14px; }
 .pill { min-height: 44px; font-size: 16px; font-weight: 700; padding: 6px 14px; border-radius: 999px; border: 2px solid var(--strong); background: var(--panel); color: var(--text); cursor: pointer; font-family: inherit; }
-.recentHead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
-.recentHead h2 { margin: 0; }
-.recent { list-style: none; margin: 0; padding: 0; }
-.recent li { padding: 10px 0; border-top: 1px solid var(--line); }
-.recent .r-to { font-size: 22px; font-weight: 700; }
-.recent .r-from { font-size: 16px; color: var(--dim); }
 .how { font-size: 16px; color: var(--dim); margin: 14px 0 0; }
 .foot { max-width: 720px; margin: 8px auto 30px; padding: 0 16px; font-size: 17px; color: var(--dim); }
 .foot b { color: var(--text); }
@@ -114,7 +108,6 @@ body.fixed #tab-frac { flex: 1 1 auto; min-height: 0; display: flex; flex-direct
 body.fixed .fracH { display: none; }
 body.fixed .fScroll { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 body.fixed .fScroll .panel { padding: 8px 0 0; margin: 0; border: 0; background: none; }
-body.fixed .fScroll .recent li { padding: 6px 0; }
 body.fixed .foot { display: none; }
 body:not(.fixed) .fScroll { margin-bottom: 8px; }
 
@@ -200,4 +193,39 @@ body.fixed .instBar { flex: none; }
   body.fixed.instOn .fMore .fHint { height: 20px; line-height: 20px; font-size: 13px; }
   body.fixed.instOn .keys { gap: 5px; }
   body.fixed.instOn main { padding-bottom: 2px; }
+}
+
+/* ---------- v10 keypad fixes kept (no Recent strip anymore) ---------- */
+html.fixedPage, html.fixedPage body { overflow: hidden; }
+body.fixed .keys { flex: 1 1 0; min-height: 0; }
+body.fixed .fScroll { flex: 0.0001 1 0; height: auto; min-height: 0; margin: 0; border-top: 0; overflow-y: auto; overflow-x: hidden; }
+body.fixed .fScroll .how { margin: 4px 0; }
+/* ft key: one line in both languages ("pies '" used to wrap and get cut off on short keys) */
+.keys .k[data-k="ft"] { white-space: nowrap; }
+html[lang="es"] .keys .k[data-k="ft"] { font-size: 22px; }
+@media (max-width: 340px) { html[lang="es"] .keys .k[data-k="ft"] { font-size: 19px; } }
+
+/* ---------- v11: History button in the header + History sheet ---------- */
+.histBtn { min-width: 48px; padding: 6px 8px; display: inline-flex; align-items: center; justify-content: center; }
+.histBtn svg { display: block; }
+.histCard { text-align: left; display: flex; flex-direction: column; max-height: min(100%, 720px); padding-bottom: 12px; }
+.histCard h2 { margin: 6px 56px 10px 4px; flex: none; }
+.histList { list-style: none; margin: 0; padding: 0; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-top: 1px solid #3a4450; }
+.histList li { border-bottom: 1px solid #3a4450; }
+.hItem { display: grid; grid-template-columns: 1fr; gap: 2px; width: 100%; min-height: 72px; padding: 10px 6px; text-align: left; background: none; border: 0; border-radius: 10px; color: #ffffff; font-family: inherit; cursor: pointer; }
+.hItem:active { background: #2e3742; }
+.hItem:focus-visible { outline: 3px solid #ffb000; outline-offset: -3px; }
+.hTab { font-size: 13px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #ffb000; }
+.hTo { font-size: 22px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+.hFrom { font-size: 16px; color: #c3ccd5; line-height: 1.25; overflow-wrap: anywhere; }
+.hEmpty { padding: 22px 6px; font-size: 18px; color: #c3ccd5; }
+.histFoot { flex: none; display: flex; justify-content: center; padding-top: 12px; }
+.histFoot .btn { min-width: 60%; }
+/* narrow phones (360-400px): three header buttons + title still fit on one line */
+@media (max-width: 400px) {
+  .top { gap: 8px; padding-left: 10px; padding-right: 10px; }
+  .top h1 { font-size: clamp(19px, 5.4vw, 24px); }
+  .topBtns { gap: 6px; }
+  .topBtns .pill { padding-left: 10px; padding-right: 10px; }
+  #themeBtn, .histBtn { min-width: 44px; padding-left: 6px; padding-right: 6px; }
 }
